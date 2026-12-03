@@ -65,4 +65,18 @@ class ColdCrateRankerService:
             return ColdCrateRankingPlan(cld_outcome_code=cld_rec.cld_status, cld_entries=(), cld_answer=cld_ref)
         cld_imap = {it.crate_id: it for it in crate_units}
         cld_ents = cld_select_entries(cld_rec.cld_hits, cld_imap, cld_bundle.cld_signals, cld_limit=cld_limit)
-        return ColdCrateRankingPlan(cld_outcome_code=cld_rec.cld_status, cld_entries=tuple(cld_ents))
+        cld_held = cld_rec.cld_issue_decision == "CLD_ISSUE_HOLD"
+        cld_answer = ""
+        if cld_held:
+            cld_answer = (
+                f"{cld_rec.cld_hold_reason}: 候选箱型仍有歧义，已保留候选并暂缓签发调拨回执，"
+                "请补录完整箱型编号后重新判定。"
+            )
+        return ColdCrateRankingPlan(
+            cld_outcome_code=cld_rec.cld_status,
+            cld_entries=tuple(cld_ents),
+            cld_issuance_held=cld_held,
+            cld_hold_reason=cld_rec.cld_hold_reason,
+            cld_hold_candidate_ids=cld_rec.cld_hold_candidate_ids,
+            cld_answer=cld_answer,
+        )

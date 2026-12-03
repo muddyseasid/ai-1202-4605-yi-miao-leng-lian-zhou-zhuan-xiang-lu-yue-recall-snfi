@@ -58,6 +58,9 @@ class ColdCrateRankingPlan:
     cld_tripped: bool = False
     cld_trip_msg: str = ""
     cld_answer: str = ""
+    cld_issuance_held: bool = False
+    cld_hold_reason: str = ""
+    cld_hold_candidate_ids: Tuple[str, ...] = field(default_factory=tuple)
 
     def serialize_cld_plan(self) -> Dict[str, Any]:
         return {
@@ -68,4 +71,7 @@ class ColdCrateRankingPlan:
             "breaker_tripped": self.cld_tripped,
             "breaker_reason": self.cld_trip_msg,
             "grounded_answer": self.cld_answer,
+            "issuance_held": self.cld_issuance_held,
+            "hold_reason": self.cld_hold_reason,
+            "hold_candidate_ids": list(self.cld_hold_candidate_ids),
         }

@@ -120,6 +120,42 @@
       "is_new": false,
       "window_start": "2026-01-01T00:00:00Z",
       "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "CLD-506",
+      "title": "2-8度相变蓄冷疫苗箱 45L 蓝牙追踪箱",
+      "zone": "2-8C",
+      "code": "PCM-45L-BT",
+      "tags": [
+        "2-8度相变蓄冷疫苗箱",
+        "45L",
+        "跨市",
+        "双探头"
+      ],
+      "base_metric": 84.0,
+      "base_score": 0.91,
+      "exposure_pos": 3,
+      "is_new": true,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "CLD-507",
+      "title": "2-8度相变蓄冷疫苗箱 45L 长干线保温箱",
+      "zone": "2-8C",
+      "code": "PCM-45L-LT",
+      "tags": [
+        "2-8度相变蓄冷疫苗箱",
+        "45L",
+        "干线",
+        "GSP"
+      ],
+      "base_metric": 88.0,
+      "base_score": 0.89,
+      "exposure_pos": 2,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
     }
   ],
   "restrictions": [

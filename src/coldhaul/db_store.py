@@ -105,7 +105,9 @@ def _build_cld_schema_statements() -> Tuple[str, ...]:
             cld_editions_json TEXT NOT NULL,
             cld_edition_digest TEXT NOT NULL,
             cld_result_ids_json TEXT NOT NULL,
-            cld_feedback_cnt INTEGER NOT NULL DEFAULT 0
+            cld_feedback_cnt INTEGER NOT NULL DEFAULT 0,
+            cld_issuance_held INTEGER NOT NULL DEFAULT 0,
+            cld_hold_reason TEXT NOT NULL DEFAULT ''
         )
         """,
         """
@@ -145,11 +147,24 @@ class ColdChainLedger:
         with self._cld_conn:
             for ddl_sql in _build_cld_schema_statements():
                 self._cld_conn.execute(ddl_sql)
+            self._cld_migrate_receipt_hold_columns()
             for slot_name in CLD_EDITION_SLOTS:
                 self._cld_conn.execute(
                     "INSERT OR IGNORE INTO cld_edition_ledger (cld_domain_slot, cld_generation, cld_updated_at) VALUES (?, ?, ?)",
                     (slot_name, 1, init_at),
                 )
+
+    def _cld_migrate_receipt_hold_columns(self) -> None:
+        """对历史库幂等补齐回执暂缓签发列（CREATE TABLE IF NOT EXISTS 不会改既有表结构）。"""
+        cld_cols = {row[1] for row in self._cld_conn.execute("PRAGMA table_info(cld_issued_receipts)").fetchall()}
+        if "cld_issuance_held" not in cld_cols:
+            self._cld_conn.execute(
+                "ALTER TABLE cld_issued_receipts ADD COLUMN cld_issuance_held INTEGER NOT NULL DEFAULT 0"
+            )
+        if "cld_hold_reason" not in cld_cols:
+            self._cld_conn.execute(
+                "ALTER TABLE cld_issued_receipts ADD COLUMN cld_hold_reason TEXT NOT NULL DEFAULT ''"
+            )
 
     def fetch_cld_counts(self) -> Dict[str, int]:
         """返回关键表当前记录数，用于健康检查与运维巡检。"""

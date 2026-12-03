@@ -28,6 +28,8 @@ class WaybillVoucher:
     cld_edition_digest: str
     cld_item_ids: Tuple[str, ...] = field(default_factory=tuple)
     cld_feedback_cnt: int = 0
+    cld_issuance_held: bool = False
+    cld_hold_reason: str = ""
 
     def serialize_cld_receipt(self) -> Dict[str, Any]:
         return {
@@ -39,6 +41,8 @@ class WaybillVoucher:
             "edition_digest": self.cld_edition_digest,
             "item_ids": list(self.cld_item_ids),
             "feedback_count": self.cld_feedback_cnt,
+            "issuance_held": self.cld_issuance_held,
+            "hold_reason": self.cld_hold_reason,
         }
 
 
@@ -50,6 +54,8 @@ class ColdCrateReceiptCheck:
     cld_mismatched: Tuple[str, ...] = field(default_factory=tuple)
     cld_bound_ed: Dict[str, int] = field(default_factory=dict)
     cld_live_ed: Dict[str, int] = field(default_factory=dict)
+    cld_issuance_held: bool = False
+    cld_hold_reason: str = ""
 
     def serialize_cld_check(self) -> Dict[str, Any]:
         return {
@@ -59,4 +65,6 @@ class ColdCrateReceiptCheck:
             "mismatched_slots": list(self.cld_mismatched),
             "bound_editions": dict(self.cld_bound_ed),
             "live_editions": dict(self.cld_live_ed),
+            "issuance_held": self.cld_issuance_held,
+            "hold_reason": self.cld_hold_reason,
         }

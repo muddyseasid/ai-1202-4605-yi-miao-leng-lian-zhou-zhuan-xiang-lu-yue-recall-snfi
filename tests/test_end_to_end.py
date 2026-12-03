@@ -188,6 +188,70 @@ class TestColdCrateEndToEnd(unittest.TestCase):
         st400, _ = self._http("POST", "/api/v1/catalog/stage", {"batch_id": "bad", "rows": "not-a-list"})
         self.assertEqual(st400, 400)
 
+    def test_partial_code_fragment_holds_receipt_over_http(self) -> None:
+        """急调单只填共享前缀的部分编号：候选保留、调拨回执暂缓、反馈被拦截，补全编号后可改判。"""
+        st, qr = self._http(
+            "POST",
+            "/api/v1/coldboxes",
+            {"text": "PCM-45L", "at": "2026-12-02T10:00:00Z", "zone": "2-8C"},
+        )
+        self.assertEqual(st, 200)
+        self.assertTrue(qr["issuance_held"])
+        self.assertEqual(qr["hold_reason"], "CLD_CODE_FRAGMENT_AMBIGUOUS")
+        self.assertGreaterEqual(len(qr["hold_candidate_ids"]), 2)
+        self.assertTrue(all(b["crate_id"] in qr["hold_candidate_ids"] for b in qr["fulfillable_boxes"]))
+        self.assertTrue(qr["receipt"]["issuance_held"])
+        rid = qr["receipt"]["receipt_id"]
+
+        # 暂缓回执不可核验为有效，也不允许提交确认反馈
+        st_v, vch = self._http("GET", f"/api/v1/receipts/{rid}")
+        self.assertEqual(st_v, 409)
+        self.assertTrue(vch["issuance_held"])
+        st_fb, fb = self._http("POST", f"/api/v1/receipts/{rid}/feedback", {"note": "force", "at": "2026-12-02T10:05:00Z"})
+        self.assertEqual(st_fb, 409)
+        self.assertEqual(fb["check"]["reason_code"], "CLD_RECEIPT_ISSUANCE_HELD")
+
+        # 补录完整编号后重新判定：可签发，新回执有效
+        st2, qr2 = self._http(
+            "POST",
+            "/api/v1/coldboxes",
+            {"text": "PCM-45L-BT", "at": "2026-12-02T10:06:00Z", "zone": "2-8C"},
+        )
+        self.assertEqual(st2, 200)
+        self.assertFalse(qr2["issuance_held"])
+        rid2 = qr2["receipt"]["receipt_id"]
+        st3, vch2 = self._http("GET", f"/api/v1/receipts/{rid2}")
+        self.assertEqual(st3, 200)
+        self.assertTrue(vch2["valid"])
+
+    def test_specified_zone_never_returns_other_band_box(self) -> None:
+        """指定温区同温区无结果时返回空候选与拒答决策，绝不推荐异温区箱。"""
+        st, qr = self._http(
+            "POST",
+            "/api/v1/coldboxes",
+            {"text": "DRY-24", "at": "2026-12-02T10:00:00Z", "zone": "2-8C"},
+        )
+        self.assertEqual(st, 200)
+        self.assertEqual(qr["fulfillable_boxes"], [])
+        self.assertEqual(qr["recall"]["issuance_decision"], "CLD_ISSUE_REFUSED")
+        self.assertIn("cld:zone_locked:2-8c", [t.lower() for t in qr["recall"]["relaxation_trace"]])
+
+    def test_body_code_conflict_holds_issuance(self) -> None:
+        """正文与编号各指不同箱型（36L→CLD-501，完整编号 PCM-20L-D→CLD-505）时保留候选并暂缓签发。"""
+        st, qr = self._http(
+            "POST",
+            "/api/v1/coldboxes",
+            {"text": "36L PCM-20L-D", "at": "2026-12-02T10:00:00Z", "zone": "2-8C"},
+        )
+        self.assertEqual(st, 200)
+        self.assertTrue(qr["issuance_held"])
+        self.assertIn(qr["hold_reason"], {"CLD_BODY_CODE_TARGET_CONFLICT", "CLD_TAG_STANDALONE_AMBIGUOUS"})
+        self.assertTrue(qr["receipt"]["issuance_held"])
+        self.assertGreaterEqual(len(qr["hold_candidate_ids"]), 2)
+        hit_ids = {b["crate_id"] for b in qr["fulfillable_boxes"]}
+        self.assertIn("CLD-501", hit_ids)
+        self.assertIn("CLD-505", hit_ids)
+
 
 if __name__ == "__main__":
     unittest.main()

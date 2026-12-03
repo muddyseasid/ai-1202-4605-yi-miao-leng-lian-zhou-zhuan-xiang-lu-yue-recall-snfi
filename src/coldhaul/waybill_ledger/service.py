@@ -52,13 +52,16 @@ class ColdCrateAuditService:
             cld_tel_g=cld_tel_gen,
         )
         cld_iids = tuple(e.crate_id for e in cld_plan.cld_entries)
+        cld_held = bool(cld_plan.cld_issuance_held)
+        cld_hold_rsn = cld_plan.cld_hold_reason if cld_held else ""
         cld_dig = cld_compute_edition_digest(cld_editions, cld_iids, cld_plan.cld_outcome_code)
         cld_rid = cld_build_receipt_id(cld_at, cld_parsed.coldbox_query, cld_dig)
         with self._cld_conn:
             self._cld_conn.execute(
                 "INSERT OR REPLACE INTO cld_issued_receipts "
-                "(cld_receipt_id, cld_issued_at, cld_query_text, cld_outcome_code, cld_editions_json, cld_edition_digest, cld_result_ids_json, cld_feedback_cnt) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT cld_feedback_cnt FROM cld_issued_receipts WHERE cld_receipt_id = ?), 0))",
+                "(cld_receipt_id, cld_issued_at, cld_query_text, cld_outcome_code, cld_editions_json, cld_edition_digest, "
+                "cld_result_ids_json, cld_feedback_cnt, cld_issuance_held, cld_hold_reason) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT cld_feedback_cnt FROM cld_issued_receipts WHERE cld_receipt_id = ?), 0), ?, ?)",
                 (
                     cld_rid,
                     cld_at,
@@ -68,6 +71,8 @@ class ColdCrateAuditService:
                     cld_dig,
                     json.dumps(list(cld_iids), ensure_ascii=False),
                     cld_rid,
+                    1 if cld_held else 0,
+                    cld_hold_rsn,
                 ),
             )
         cld_slip = WaybillVoucher(
@@ -79,6 +84,8 @@ class ColdCrateAuditService:
             cld_edition_digest=cld_dig,
             cld_item_ids=cld_iids,
             cld_feedback_cnt=0,
+            cld_issuance_held=cld_held,
+            cld_hold_reason=cld_hold_rsn,
         )
         if cld_export is not None:
             cld_atomic_write_json(cld_export, cld_slip.serialize_cld_receipt())
@@ -86,7 +93,8 @@ class ColdCrateAuditService:
 
     def load_cld_receipt(self, cld_receipt_id: str) -> Optional[WaybillVoucher]:
         cld_row = self._cld_conn.execute(
-            "SELECT cld_receipt_id, cld_issued_at, cld_query_text, cld_outcome_code, cld_editions_json, cld_edition_digest, cld_result_ids_json, cld_feedback_cnt "
+            "SELECT cld_receipt_id, cld_issued_at, cld_query_text, cld_outcome_code, cld_editions_json, cld_edition_digest, "
+            "cld_result_ids_json, cld_feedback_cnt, cld_issuance_held, cld_hold_reason "
             "FROM cld_issued_receipts WHERE cld_receipt_id = ?",
             (cld_receipt_id,),
         ).fetchone()
@@ -107,6 +115,8 @@ class ColdCrateAuditService:
             cld_edition_digest=cld_row[5],
             cld_item_ids=tuple(json.loads(cld_row[6])),
             cld_feedback_cnt=int(cld_row[7]),
+            cld_issuance_held=bool(cld_row[8]),
+            cld_hold_reason=str(cld_row[9] or ""),
         )
 
     def verify_cld_receipt(self, cld_receipt_id: str) -> ColdCrateReceiptCheck:
@@ -114,7 +124,27 @@ class ColdCrateAuditService:
         if cld_slip is None:
             return ColdCrateReceiptCheck(cld_receipt_id=cld_receipt_id, cld_valid=False, cld_block_reason="CLD_RECEIPT_NOT_FOUND")
         cld_live = self.read_cld_editions()
-        return cld_compare_editions(cld_receipt_id, cld_slip.cld_editions, cld_live)
+        cld_chk = cld_compare_editions(cld_receipt_id, cld_slip.cld_editions, cld_live)
+        if cld_slip.cld_issuance_held:
+            return ColdCrateReceiptCheck(
+                cld_receipt_id=cld_receipt_id,
+                cld_valid=False,
+                cld_block_reason="CLD_RECEIPT_ISSUANCE_HELD",
+                cld_mismatched=cld_chk.cld_mismatched,
+                cld_bound_ed=cld_chk.cld_bound_ed,
+                cld_live_ed=cld_chk.cld_live_ed,
+                cld_issuance_held=True,
+                cld_hold_reason=cld_slip.cld_hold_reason,
+            )
+        return ColdCrateReceiptCheck(
+            cld_receipt_id=cld_receipt_id,
+            cld_valid=cld_chk.cld_valid,
+            cld_block_reason=cld_chk.cld_block_reason,
+            cld_mismatched=cld_chk.cld_mismatched,
+            cld_bound_ed=cld_chk.cld_bound_ed,
+            cld_live_ed=cld_chk.cld_live_ed,
+            cld_issuance_held=False,
+        )
 
     def submit_cld_feedback(self, cld_receipt_id: str, cld_note: str, cld_at: str) -> Dict[str, Any]:
         cld_chk = self.verify_cld_receipt(cld_receipt_id)

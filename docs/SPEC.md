@@ -28,7 +28,7 @@
 - `GET /healthz` → `200 OK`：返回 WAL 模式、各表计数、四维世代与熔断状态。
 - `GET /routes` → `200 OK`：返回全部已注册路由清单。
 - `GET /api/v1/editions` → `200 OK`：返回当前四维世代号与有效 Schema。
-- `GET|POST /api/v1/coldboxes` → `200 OK`：执行主查询，返回 `fulfillable_boxes`、词典解析、可见性决策、召回轨迹、遥测摘要及绑定世代的 `receipt`。
+- `GET|POST /api/v1/coldboxes` → `200 OK`：执行主查询，返回 `fulfillable_boxes`、词典解析、可见性决策、召回轨迹、遥测摘要及绑定世代的 `receipt`。召回结果额外输出证据通道（`evidence_channels`：正文 `body_inverted` / 编号片段 `code_fragment` / 标签 `tag_standalone`）、编号片段（`code_fragments`）、歧义（`ambiguous`）、正文-编号冲突（`evidence_conflict`）与签发决策（`issuance_decision`）。当同温区候选仍有歧义或正文与编号各指一个箱型时，顶层 `issuance_held=true`、`hold_reason` 与 `hold_candidate_ids` 给出暂缓原因及保留候选，回执 `receipt.issuance_held=true` 且不可确认（核验/反馈返回 `409 CLD_RECEIPT_ISSUANCE_HELD`），补录完整编号重新查询即可改判。
 - `POST /api/v1/lexicon` → `200 OK` / `400 Bad Request`：写入或更新词典规则并递增 `lexicon` 世代。
 - `POST /api/v1/catalog/stage` → `200 OK`：校验待发布批次，合法行写入暂存表，非法行原样返回至 `rejected`。
 - `POST /api/v1/catalog/publish` → `200 OK` / `409 Conflict`：校验 `expected_generation` 乐观锁后签发新世代。
