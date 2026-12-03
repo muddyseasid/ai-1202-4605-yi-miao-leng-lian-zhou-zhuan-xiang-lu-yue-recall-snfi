@@ -1,0 +1,186 @@
+"""疫苗冷链周转箱履约召回基线样例数据与脏场景数据装载器。"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+DEFAULT_CLD_SEED_REL = Path("sample_data/baseline_seed.json")
+DEFAULT_CLD_DIRTY_REL = Path("sample_data/dirty_scenario.json")
+
+
+def locate_cld_asset(rel_path: Path) -> Path:
+    """从当前工作目录或包上级目录定位样例 JSON 文件。"""
+    if rel_path.is_file():
+        return rel_path
+    pkg_root = Path(__file__).resolve().parents[2]
+    candidate = pkg_root / rel_path
+    if candidate.is_file():
+        return candidate
+    raise FileNotFoundError(f"CLD_ASSET_NOT_FOUND:{rel_path}")
+
+
+def load_cld_dirty_bundle(path: Optional[Path] = None) -> Dict[str, Any]:
+    """读取脏数据演练包（含脏查询、零结果查询与含坏行的暂存批次）。"""
+    target = Path(path) if path is not None else locate_cld_asset(DEFAULT_CLD_DIRTY_REL)
+    return json.loads(target.read_text(encoding="utf-8"))
+
+
+def _seed_cld_is_populated(conn: sqlite3.Connection) -> bool:
+    row = conn.execute("SELECT COUNT(1) FROM cld_active_coldboxes").fetchone()
+    return bool(row and int(row[0]) > 0)
+
+
+def load_cld_baseline_seed(
+    conn: sqlite3.Connection,
+    seed_path: Optional[Path] = None,
+    force: bool = False,
+) -> Dict[str, Any]:
+    """幂等装载疫苗冷链周转箱履约召回基线词典、主目录、限制项、授权与遥测读数。"""
+    if _seed_cld_is_populated(conn) and not force:
+        cat_cnt = int(conn.execute("SELECT COUNT(1) FROM cld_active_coldboxes").fetchone()[0])
+        return {"seeded": False, "reason": "already_populated", "coldboxes_count": cat_cnt}
+
+    target = Path(seed_path) if seed_path is not None else locate_cld_asset(DEFAULT_CLD_SEED_REL)
+    payload = json.loads(target.read_text(encoding="utf-8"))
+    init_at = str(payload.get("seeded_at", "2026-12-01T00:00:00Z"))
+
+    with conn:
+        if force:
+            for tbl in (
+                "cld_lexicon_rules",
+                "cld_active_coldboxes",
+                "cld_staged_coldboxes",
+                "cld_catalog_snapshots",
+                "cld_restriction_rules",
+                "cld_telemetry_feed",
+                "cld_issued_receipts",
+                "cld_runtime_state",
+            ):
+                conn.execute(f"DELETE FROM {tbl}")
+            for slot in ("lexicon", "catalog", "restriction", "telemetry"):
+                conn.execute(
+                    "INSERT OR REPLACE INTO cld_edition_ledger (cld_domain_slot, cld_generation, cld_updated_at) VALUES (?, ?, ?)",
+                    (slot, 1, init_at),
+                )
+
+        for rule in payload.get("lexicon", []):
+            conn.execute(
+                "INSERT OR REPLACE INTO cld_lexicon_rules "
+                "(cld_rule_id, cld_alias_src, cld_canon_dst, cld_rule_prio, cld_equiv_grp, cld_eff_start, cld_eff_end) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    str(rule["rule_id"]),
+                    str(rule["source"]),
+                    str(rule["canonical"]),
+                    int(rule.get("priority", 10)),
+                    str(rule.get("equiv_group", "")),
+                    str(rule.get("eff_start", "2026-01-01T00:00:00Z")),
+                    str(rule.get("eff_end", "2027-01-01T00:00:00Z")),
+                ),
+            )
+
+        snapshot_items = []
+        for row in payload.get("items", []):
+            extra = dict(row.get("extra_meta", {}))
+            tags = list(row.get("tags", []))
+            conn.execute(
+                "INSERT OR REPLACE INTO cld_active_coldboxes "
+                "(crate_id, coldbox_title, temp_band, coldbox_code, coldbox_tags_json, holdover_hours, "
+                "cld_base_score, coldbox_exp_pos, coldbox_is_new, cld_win_start, cld_win_end, coldbox_meta_json) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    str(row["item_id"]),
+                    str(row["title"]),
+                    str(row["zone"]),
+                    str(row["code"]),
+                    json.dumps(tags, ensure_ascii=False),
+                    float(row["base_metric"]),
+                    float(row["base_score"]),
+                    int(row.get("exposure_pos", 1)),
+                    1 if row.get("is_new", False) else 0,
+                    str(row.get("window_start", "2026-01-01T00:00:00Z")),
+                    str(row.get("window_end", "2027-06-01T00:00:00Z")),
+                    json.dumps(extra, ensure_ascii=False),
+                ),
+            )
+            snapshot_items.append(
+                {
+                    "crate_id": str(row["item_id"]),
+                    "title": str(row["title"]),
+                    "temp_band": str(row["zone"]),
+                    "spec_code": str(row["code"]),
+                    "tags": tags,
+                    "holdover_hours": float(row["base_metric"]),
+                    "cld_base_score": float(row["base_score"]),
+                    "exposure_pos": int(row.get("exposure_pos", 1)),
+                    "is_new": bool(row.get("is_new", False)),
+                    "window_start": str(row.get("window_start", "2026-01-01T00:00:00Z")),
+                    "window_end": str(row.get("window_end", "2027-06-01T00:00:00Z")),
+                    "extra_meta": extra,
+                }
+            )
+
+        conn.execute(
+            "INSERT OR REPLACE INTO cld_catalog_snapshots (cld_generation, cld_source_action, cld_updated_at, cld_snapshot_json) "
+            "VALUES (?, ?, ?, ?)",
+            (1, "seed_baseline", init_at, json.dumps(snapshot_items, ensure_ascii=False)),
+        )
+
+        for rest in payload.get("restrictions", []):
+            conn.execute(
+                "INSERT OR REPLACE INTO cld_restriction_rules "
+                "(crate_id, cld_block_reason, cld_win_start, cld_win_end, cld_is_blocked) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (
+                    str(rest["item_id"]),
+                    str(rest.get("reason", "CLD_HOLD")),
+                    str(rest.get("win_start", "2026-01-01T00:00:00Z")),
+                    str(rest.get("win_end", "2027-01-01T00:00:00Z")),
+                    1 if rest.get("suspended", True) else 0,
+                ),
+            )
+
+        for grant in payload.get("grants", []):
+            uid = str(grant["user_id"]).strip()
+            if uid:
+                conn.execute(
+                    "INSERT OR REPLACE INTO cld_runtime_state (cld_state_key, cld_state_json, cld_updated_at) "
+                    "VALUES (?, ?, ?)",
+                    (f"cld_grant:{uid}", json.dumps(grant, ensure_ascii=False), init_at),
+                )
+
+        for pt in payload.get("telemetry", []):
+            conn.execute(
+                "INSERT INTO cld_telemetry_feed "
+                "(crate_id, cld_obs_val, cld_obs_unit, cld_schema_ver, cld_sampled_at, cld_arrived_at, "
+                "cld_exp_arm, cld_arm_impr, cld_arm_fail) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    str(pt["item_id"]),
+                    float(pt["value"]),
+                    str(pt.get("unit", "hr")),
+                    str(pt.get("schema_ver", "v2")),
+                    str(pt.get("sampled_at", init_at)),
+                    str(pt.get("ingested_at", init_at)),
+                    str(pt.get("arm", "")),
+                    int(pt.get("exposures", 0)),
+                    int(pt.get("failures", 0)),
+                ),
+            )
+
+        conn.execute(
+            "INSERT OR REPLACE INTO cld_runtime_state (cld_state_key, cld_state_json, cld_updated_at) VALUES (?, ?, ?)",
+            ("cld_telemetry_schema", "v2", init_at),
+        )
+
+    return {
+        "seeded": True,
+        "lexicon_count": len(payload.get("lexicon", [])),
+        "coldboxes_count": len(payload.get("items", [])),
+        "restriction_count": len(payload.get("restrictions", [])),
+        "telemetry_count": len(payload.get("telemetry", [])),
+        "grant_count": len(payload.get("grants", [])),
+    }

@@ -1,0 +1,68 @@
+{
+  "service": "coldhaul",
+  "title": "疫苗冷链周转箱履约召回",
+  "actor": "医药冷链仓配调度员",
+  "mode": "fulfillment",
+  "http": {
+    "host": "0.0.0.0",
+    "port": 18244,
+    "endpoint": "/api/v1/coldboxes"
+  },
+  "storage": {
+    "engine": "sqlite3-wal",
+    "env_var": "COLDHAUL_DB_PATH",
+    "default_path": "data/coldhaul_ledger.sqlite3"
+  },
+  "domain_schema": {
+    "zone_field": "temp_band",
+    "metric_name": "holdover_hours",
+    "metric_unit": "hr",
+    "alt_unit": "min",
+    "alt_scale": 0.016666666666666666,
+    "result_field": "fulfillable_boxes"
+  },
+  "modules": [
+    {
+      "id": "M1",
+      "package": "chain_query",
+      "title": "冷链急调词典解析",
+      "entry": "lexicon"
+    },
+    {
+      "id": "M2",
+      "package": "box_inventory",
+      "title": "周转箱库存目录签发",
+      "entry": "stage/publish/restore"
+    },
+    {
+      "id": "M3",
+      "package": "compliance_block",
+      "title": "GSP 禁发与检定拦截",
+      "entry": "restrictions"
+    },
+    {
+      "id": "M4",
+      "package": "multiway_recall",
+      "title": "倒排与温区图谱融合",
+      "entry": "coldboxes"
+    },
+    {
+      "id": "M5",
+      "package": "probe_signals",
+      "title": "探头续航双时点观测",
+      "entry": "telemetry"
+    },
+    {
+      "id": "M6",
+      "package": "fulfill_composer",
+      "title": "履约箱组综合编排",
+      "entry": "coldboxes"
+    },
+    {
+      "id": "M7",
+      "package": "waybill_ledger",
+      "title": "调拨回执与禁发追溯",
+      "entry": "receipt/feedback"
+    }
+  ]
+}

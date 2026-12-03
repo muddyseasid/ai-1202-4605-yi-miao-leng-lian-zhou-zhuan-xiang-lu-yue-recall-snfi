@@ -1,0 +1,69 @@
+{
+  "service": "coldhaul",
+  "dirty_batch_id": "cld-dirty-batch-01",
+  "valid_batch_id": "cld-valid-batch-01",
+  "normal_query": {
+    "text": "二至八度冰排箱 跨市",
+    "at": "2026-12-02T10:00:00Z",
+    "zone": "2-8C"
+  },
+  "dirty_query": {
+    "text": "二至八度冰排箱́ ３６Ｌ",
+    "at": "2026-12-02T10:00:00Z",
+    "zone": ""
+  },
+  "zero_query": {
+    "text": "热带水果常温木板筐",
+    "at": "2026-12-02T10:00:00Z",
+    "zone": ""
+  },
+  "stage_valid_rows": [
+    {
+      "item_id": "CLD-506",
+      "title": "2-8度相变蓄冷疫苗箱 45L 蓝牙追踪箱",
+      "zone": "2-8C",
+      "code": "PCM-45L-BT",
+      "tags": [
+        "2-8度相变蓄冷疫苗箱",
+        "45L",
+        "跨市",
+        "双探头"
+      ],
+      "base_metric": 84.0,
+      "base_score": 0.91,
+      "exposure_pos": 3,
+      "is_new": true,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    }
+  ],
+  "stage_rows": [
+    {
+      "item_id": "CLD-506",
+      "title": "2-8度相变蓄冷疫苗箱 45L 蓝牙追踪箱",
+      "zone": "2-8C",
+      "code": "PCM-45L-BT",
+      "tags": [
+        "2-8度相变蓄冷疫苗箱",
+        "45L",
+        "跨市",
+        "双探头"
+      ],
+      "base_metric": 84.0,
+      "base_score": 0.91,
+      "exposure_pos": 3,
+      "is_new": true,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "CLD-BAD",
+      "title": "负续航异常箱",
+      "zone": "2-8C",
+      "code": "",
+      "tags": [],
+      "base_metric": -10.0,
+      "base_score": 0.5
+    }
+  ]
+}

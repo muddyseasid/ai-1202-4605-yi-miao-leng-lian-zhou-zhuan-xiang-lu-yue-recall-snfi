@@ -1,0 +1,177 @@
+{
+  "service": "coldhaul",
+  "domain_label": "疫苗冷链周转箱",
+  "seeded_at": "2026-12-01T00:00:00Z",
+  "lexicon": [
+    {
+      "rule_id": "V-01",
+      "source": "二至八度冰排箱",
+      "canonical": "2-8度相变蓄冷疫苗箱",
+      "priority": 26,
+      "equiv_group": "cold-2-8",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    },
+    {
+      "rule_id": "V-02",
+      "source": "二至八度冰排箱",
+      "canonical": "普通泡沫保温箱",
+      "priority": 4,
+      "equiv_group": "cold-foam",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    },
+    {
+      "rule_id": "V-03",
+      "source": "超低温干冰盒",
+      "canonical": "负20度深冷双探头周转箱",
+      "priority": 21,
+      "equiv_group": "cold-m20",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    }
+  ],
+  "items": [
+    {
+      "item_id": "CLD-501",
+      "title": "2-8度相变蓄冷疫苗箱 36L 长续航型",
+      "zone": "2-8C",
+      "code": "PCM-36L-A",
+      "tags": [
+        "2-8度相变蓄冷疫苗箱",
+        "36L",
+        "双探头",
+        "跨市"
+      ],
+      "base_metric": 72.0,
+      "base_score": 0.9,
+      "exposure_pos": 1,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "CLD-502",
+      "title": "2-8度相变蓄冷疫苗箱 58L 干线冷链箱",
+      "zone": "2-8C",
+      "code": "PCM-58L-B",
+      "tags": [
+        "2-8度相变蓄冷疫苗箱",
+        "58L",
+        "干线",
+        "GSP"
+      ],
+      "base_metric": 96.0,
+      "base_score": 0.88,
+      "exposure_pos": 4,
+      "is_new": true,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "CLD-503",
+      "title": "负20度深冷双探头周转箱 24L",
+      "zone": "-20C",
+      "code": "DRY-24L-C",
+      "tags": [
+        "负20度深冷双探头周转箱",
+        "24L",
+        "深冷",
+        "GSP"
+      ],
+      "base_metric": 48.0,
+      "base_score": 0.84,
+      "exposure_pos": 2,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "CLD-504",
+      "title": "2-8度相变蓄冷疫苗箱 检定超期禁发批",
+      "zone": "2-8C",
+      "code": "PCM-EXPIRED",
+      "tags": [
+        "2-8度相变蓄冷疫苗箱",
+        "36L",
+        "跨市"
+      ],
+      "base_metric": 80.0,
+      "base_score": 0.97,
+      "exposure_pos": 1,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "CLD-505",
+      "title": "2-8度相变蓄冷疫苗箱 20L 基层快运箱",
+      "zone": "2-8C",
+      "code": "PCM-20L-D",
+      "tags": [
+        "2-8度相变蓄冷疫苗箱",
+        "20L",
+        "基层",
+        "跨市"
+      ],
+      "base_metric": 60.0,
+      "base_score": 0.82,
+      "exposure_pos": 5,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    }
+  ],
+  "restrictions": [
+    {
+      "item_id": "CLD-504",
+      "reason": "GSP_CALIBRATION_EXPIRED",
+      "win_start": "2026-01-01T00:00:00Z",
+      "win_end": "2027-01-01T00:00:00Z",
+      "suspended": true
+    }
+  ],
+  "telemetry": [
+    {
+      "item_id": "CLD-501",
+      "value": 74.5,
+      "unit": "hr",
+      "schema_ver": "v2",
+      "sampled_at": "2026-12-01T04:00:00Z",
+      "ingested_at": "2026-12-01T04:05:00Z"
+    },
+    {
+      "item_id": "CLD-502",
+      "value": 5880.0,
+      "unit": "min",
+      "schema_ver": "v1",
+      "sampled_at": "2026-12-01T05:00:00Z",
+      "ingested_at": "2026-12-01T05:02:00Z"
+    },
+    {
+      "item_id": "CLD-501",
+      "value": 12.0,
+      "unit": "hr",
+      "schema_ver": "v2",
+      "sampled_at": "2026-12-02T19:00:00Z",
+      "ingested_at": "2026-12-02T19:05:00Z"
+    }
+  ],
+  "queries": {
+    "normal": {
+      "text": "二至八度冰排箱 跨市",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": "2-8C"
+    },
+    "dirty": {
+      "text": "二至八度冰排箱́ ３６Ｌ",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    },
+    "zero": {
+      "text": "热带水果常温木板筐",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    }
+  }
+}
